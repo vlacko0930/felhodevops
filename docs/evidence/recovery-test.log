@@ -1,0 +1,222 @@
+=== LinkPulse recovery test ===
+timestamp: 2026-12-12T13:53:01Z
+
+### 1) Kezdeti állapot
+NAME                     STATUS                        SERVICE
+linkpulse-api-1          Up About a minute (healthy)   api
+linkpulse-grafana-1      Up 2 minutes                  grafana
+linkpulse-nginx-1        Up About a minute             nginx
+linkpulse-postgres-1     Up 2 minutes (healthy)        postgres
+linkpulse-prometheus-1   Up About a minute             prometheus
+linkpulse-redis-1        Up 2 minutes (healthy)        redis
+linkpulse-worker-1       Up 2 minutes                  worker
+
+### 2) Worker leállítása (szimulált hiba)
+ Container linkpulse-worker-1  Stopping
+ Container linkpulse-worker-1  Stopped
+
+NAME                     STATUS                        SERVICE
+linkpulse-api-1          Up About a minute (healthy)   api
+linkpulse-grafana-1      Up 2 minutes                  grafana
+linkpulse-nginx-1        Up About a minute             nginx
+linkpulse-postgres-1     Up 2 minutes (healthy)        postgres
+linkpulse-prometheus-1   Up About a minute             prometheus
+linkpulse-redis-1        Up 2 minutes (healthy)        redis
+
+### 3) Új link létrehozása worker nélkül
+{"code":"89mFehdo","short_url":"http://localhost:18080/89mFehdo","target_url":"https://example.org/recovery-test","status":"pending"}
+HTTP_CODE:201
+
+CODE=89mFehdo
+
+### 4) Bizonyíték: link pending + queue-ban van (worker leállítva)
+-- status after 3s (worker down, should still be pending)
+{"code":"89mFehdo","target_url":"https://example.org/recovery-test","status":"pending","http_status":null,"title":null,"clicks":0,"last_error":null,"created_at":"2026-12-12T13:53:03.102788Z","checked_at":null}
+-- redis queue length
+76
+-- redis queue peek
+{"code": "wBvazska"}
+{"code": "KKsWmxgN"}
+{"code": "hUPSSzJd"}
+{"code": "fGAsd2W2"}
+{"code": "w6YIejH2"}
+{"code": "DvXwBktj"}
+{"code": "51VghkDO"}
+{"code": "Qq0JL77n"}
+{"code": "3hB8Tx7t"}
+{"code": "0cLE3j8S"}
+{"code": "dplgb0FC"}
+{"code": "HhqlNVEa"}
+{"code": "mO5kHxmu"}
+{"code": "ptuIn0eO"}
+{"code": "aAaboFQH"}
+{"code": "vdwLLC6Q"}
+{"code": "0cYnOtia"}
+{"code": "rtURyUPS"}
+{"code": "UXTN8ajL"}
+{"code": "YwiflTEw"}
+{"code": "eHftryHk"}
+{"code": "vML9M4kD"}
+{"code": "BgE6Fx2R"}
+{"code": "lSK4yc3q"}
+{"code": "2dsvDiak"}
+{"code": "Rq1K8FnD"}
+{"code": "fUU7EdMi"}
+{"code": "fCCysoXg"}
+{"code": "CrjShfG0"}
+{"code": "yySqPJJk"}
+{"code": "bIlXEdnA"}
+{"code": "MsXUgMmH"}
+{"code": "pQSYxPsR"}
+{"code": "vQ0HY2Nk"}
+{"code": "aPYdSDWS"}
+{"code": "VZDnXp76"}
+{"code": "RF5pg0kt"}
+{"code": "D4T9vmCY"}
+{"code": "if0kWqR1"}
+{"code": "BQiGZiBg"}
+{"code": "fqVYpLCX"}
+{"code": "Xf8haxRe"}
+{"code": "VbP1vecI"}
+{"code": "sPcd9v75"}
+{"code": "9R9q1HMH"}
+{"code": "GpetYJw6"}
+{"code": "aNk6wwI3"}
+{"code": "oMfdxeSl"}
+{"code": "xT9GoYPn"}
+{"code": "jZlVLKDh"}
+{"code": "bHxbszsU"}
+{"code": "nAwRURwJ"}
+{"code": "zk1xzJU5"}
+{"code": "R2PMmEf3"}
+{"code": "NcWOtvo9"}
+{"code": "u3epg3Q5"}
+{"code": "37PgjOfj"}
+{"code": "fTgRI6pv"}
+{"code": "OcGTwnT7"}
+{"code": "BF4fELqu"}
+{"code": "OoUVQ1iL"}
+{"code": "vYgQoUpr"}
+{"code": "8XSuruRo"}
+{"code": "GdYYjWFq"}
+{"code": "Z0NkWCVE"}
+{"code": "3p4sbTKq"}
+{"code": "FIr6qL4N"}
+{"code": "ThAeNPUE"}
+{"code": "8uMhSkNF"}
+{"code": "UpNMrKIy"}
+{"code": "ePNHK8Ou"}
+{"code": "GkTEuypm"}
+{"code": "Kq0OQabQ"}
+{"code": "06VlDE0H"}
+{"code": "flI0CYnS"}
+{"code": "89mFehdo"}
+
+### 5) Helyreállítás: worker újraindítása
+ Container linkpulse-redis-1  Waiting
+ Container linkpulse-postgres-1  Waiting
+ Container linkpulse-redis-1  Healthy
+ Container linkpulse-postgres-1  Healthy
+ Container linkpulse-worker-1  Starting
+ Container linkpulse-worker-1  Started
+NAME                     STATUS                   SERVICE
+linkpulse-api-1          Up 2 minutes (healthy)   api
+linkpulse-grafana-1      Up 2 minutes             grafana
+linkpulse-nginx-1        Up About a minute        nginx
+linkpulse-postgres-1     Up 2 minutes (healthy)   postgres
+linkpulse-prometheus-1   Up 2 minutes             prometheus
+linkpulse-redis-1        Up 2 minutes (healthy)   redis
+linkpulse-worker-1       Up 2 seconds             worker
+
+### 6) Bizonyíték: worker feldolgozta a linket
+poll 1: status=pending
+poll 2: status=pending
+poll 3: status=pending
+poll 4: status=pending
+poll 5: status=pending
+poll 6: status=pending
+poll 7: status=pending
+poll 8: status=pending
+poll 9: status=pending
+poll 10: status=pending
+poll 11: status=pending
+poll 12: status=pending
+poll 13: status=pending
+poll 14: status=pending
+poll 15: status=pending
+poll 16: status=pending
+poll 17: status=pending
+poll 18: status=pending
+poll 19: status=pending
+poll 20: status=pending
+poll 21: status=pending
+poll 22: status=failed
+-- final status
+{"code":"89mFehdo","target_url":"https://example.org/recovery-test","status":"failed","http_status":404,"title":"Example Domain","clicks":0,"last_error":"Unexpected HTTP status: 404","created_at":"2026-12-12T13:53:03.102788Z","checked_at":"2026-12-12T13:53:30.869730Z"}
+-- redis queue length after recovery
+0
+
+### 7) Helm lint (dev/prod values)
+Unable to find image 'alpine/helm:3.16.2' locally
+3.16.2: Pulling from alpine/helm
+cf04c63912e1: Already exists
+eb60839dcc63: Pulling fs layer
+7d52eaa8cbd2: Pulling fs layer
+7d52eaa8cbd2: Verifying Checksum
+7d52eaa8cbd2: Download complete
+eb60839dcc63: Verifying Checksum
+eb60839dcc63: Download complete
+eb60839dcc63: Pull complete
+7d52eaa8cbd2: Pull complete
+Digest: sha256:a19a2968fd672336d39771f6c899781424d725229148656dbc2a1e305003cdec
+Status: Downloaded newer image for alpine/helm:3.16.2
+==> Linting /charts/linkpulse
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+---
+==> Linting /charts/linkpulse
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+---
+==> Linting /charts/linkpulse
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+
+### 8) Helm template (dev) - összefoglaló
+kind: ServiceAccount
+  name: linkpulse-dev
+kind: Secret
+  name: linkpulse-dev-secret
+kind: ConfigMap
+  name: linkpulse-dev-config
+kind: Service
+  name: linkpulse-dev-api
+kind: Deployment
+  name: linkpulse-dev-api
+  replicas: 1
+kind: Deployment
+  name: linkpulse-dev-worker
+  replicas: 1
+
+### 9) Helm template (prod) - összefoglaló
+kind: ServiceAccount
+  name: linkpulse-prod
+kind: Secret
+  name: linkpulse-prod-secret
+kind: ConfigMap
+  name: linkpulse-prod-config
+kind: Service
+  name: linkpulse-prod-api
+kind: Deployment
+  name: linkpulse-prod-api
+  replicas: 2
+kind: Deployment
+  name: linkpulse-prod-worker
+  replicas: 2
+kind: HorizontalPodAutoscaler
+  name: linkpulse-prod-api
+
+=== END ===

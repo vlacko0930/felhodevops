@@ -1,0 +1,91 @@
+=== LinkPulse smoke test ===
+timestamp: 2026-12-12T13:51:35Z
+base_url: http://localhost:18080
+
+### 1) Health/Ready
+-- GET /healthz
+{"status":"ok"}
+HTTP_CODE:200
+
+-- GET /readyz
+{"status":"ready"}
+HTTP_CODE:200
+
+### 2) Flow 1 - Link létrehozás + async ellenőrzés (siker)
+{"code":"3GZQYHV8","short_url":"http://localhost:18080/3GZQYHV8","target_url":"https://example.com/","status":"pending"}
+HTTP_CODE:201
+
+CODE=3GZQYHV8
+-- initial status
+{"code":"3GZQYHV8","target_url":"https://example.com/","status":"pending","http_status":null,"title":null,"clicks":0,"last_error":null,"created_at":"2026-12-12T13:51:35.654223Z","checked_at":null}
+-- waiting for worker (poll up to 20s)
+poll 1: status=ok
+-- final status
+{"code":"3GZQYHV8","target_url":"https://example.com/","status":"ok","http_status":200,"title":"Example Domain","clicks":0,"last_error":null,"created_at":"2026-12-12T13:51:35.654223Z","checked_at":"2026-12-12T13:51:35.900675Z"}
+
+### 3) Flow 2 - Átirányítás + kattintásszámláló
+-- redirect (no follow)
+HTTP/1.1 307 Temporary Redirect
+Server: nginx/1.27.5
+Date: Sat, 12 Dec 2026 13:51:35 GMT
+Content-Length: 0
+Connection: keep-alive
+location: https://example.com/
+x-request-id: c42784d8409ad59bb802a8cd9a8e041b
+
+
+-- status after redirect (clicks should increment)
+{"code":"3GZQYHV8","target_url":"https://example.com/","status":"ok","http_status":200,"title":"Example Domain","clicks":1,"last_error":null,"created_at":"2026-12-12T13:51:35.654223Z","checked_at":"2026-12-12T13:51:35.900675Z"}
+-- second redirect
+HTTP/1.1 307 Temporary Redirect
+Server: nginx/1.27.5
+Date: Sat, 12 Dec 2026 13:51:36 GMT
+Content-Length: 0
+Connection: keep-alive
+location: https://example.com/
+x-request-id: 5355c3e5c287121aee750a31e4c54c9a
+
+
+-- status after 2nd redirect
+{"code":"3GZQYHV8","target_url":"https://example.com/","status":"ok","http_status":200,"title":"Example Domain","clicks":2,"last_error":null,"created_at":"2026-12-12T13:51:35.654223Z","checked_at":"2026-12-12T13:51:35.900675Z"}
+
+### 4) Flow 3 - Hibaút (nem elérhető cél URL)
+{"code":"0Lh9Gctx","short_url":"http://localhost:18080/0Lh9Gctx","target_url":"https://invalid.invalid.test/","status":"pending"}
+HTTP_CODE:201
+
+BAD_CODE=0Lh9Gctx
+-- waiting for worker (poll up to 30s)
+poll 1: status=pending
+poll 2: status=pending
+poll 3: status=failed
+-- final failed status
+{"code":"0Lh9Gctx","target_url":"https://invalid.invalid.test/","status":"failed","http_status":null,"title":null,"clicks":0,"last_error":"[Errno -2] Name or service not known","created_at":"2026-12-12T13:51:36.081453Z","checked_at":"2026-12-12T13:51:37.665243Z"}
+
+### 5) Metrics endpoint sample
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 626.0
+python_gc_objects_collected_total{generation="1"} 253.0
+python_gc_objects_collected_total{generation="2"} 0.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 198.0
+python_gc_collections_total{generation="1"} 18.0
+python_gc_collections_total{generation="2"} 1.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="12",patchlevel="16",version="3.12.16"} 1.0
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 3.35208448e+08
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 8.2403328e+07
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+
+=== END ===

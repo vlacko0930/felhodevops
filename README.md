@@ -107,3 +107,12 @@ A `.github/workflows/ci.yml` tartalmazza:
 
 - [docs/architecture.md](docs/architecture.md) — architektúra, folyamatok, ADR-ek
 - [docs/slo.md](docs/slo.md) — SLI/SLO, hibakeret, riasztások
+- [docs/recovery-and-postmortem.md](docs/recovery-and-postmortem.md) — hiba/helyreállítási próba, hibáztatásmentes postmortem
+- [docs/ai-usage.md](docs/ai-usage.md) — AI használat, valós hibák/javítások, ellenőrzések
+
+## Bizonyítékok (valós futtatási kimenetek)
+
+- [docs/evidence/smoke-test.log](docs/evidence/smoke-test.log) — 3 felhasználói folyamat (create/check/redirect + hibaút) `curl` kimenet
+- [docs/evidence/metrics-snapshot.txt](docs/evidence/metrics-snapshot.txt) — Prometheus `/metrics` + PromQL lekérdezések
+- [docs/evidence/load-test.log](docs/evidence/load-test.log) — k6 terhelésteszt (`grafana/k6` konténerrel futtatva)
+- [docs/evidence/recovery-test.log](docs/evidence/recovery-test.log) — worker leállítás/újraindítás recovery drill + `helm lint/template` (dev/prod)
