@@ -1,0 +1,34 @@
+image:
+  pullPolicy: Always
+  tag: "stable"
+
+api:
+  replicaCount: 2
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+worker:
+  replicaCount: 2
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 60
+
+config:
+  APP_ENV: "prod"
+  APP_LOG_LEVEL: "INFO"
+  APP_BASE_URL: "https://linkpulse.example.com"

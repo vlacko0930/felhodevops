@@ -1,0 +1,7 @@
+environment           = "dev"
+namespace_name        = "linkpulse-dev"
+quota_cpu_requests    = "1"
+quota_cpu_limits      = "2"
+quota_memory_requests = "1Gi"
+quota_memory_limits   = "2Gi"
+quota_pods            = "10"

@@ -1,0 +1,81 @@
+---
+- name: Prepare LinkPulse runtime environment
+  hosts: local
+  become: true
+  gather_facts: true
+
+  vars:
+    docker_packages_debian:
+      - ca-certificates
+      - curl
+      - git
+      - make
+      - python3
+      - python3-pip
+      - docker.io
+      - docker-compose-plugin
+    docker_packages_redhat:
+      - ca-certificates
+      - curl
+      - git
+      - make
+      - python3
+      - python3-pip
+      - docker
+      - docker-compose-plugin
+
+  tasks:
+    - name: Install runtime packages (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: "{{ docker_packages_debian }}"
+        state: present
+        update_cache: true
+      when: ansible_os_family == "Debian"
+
+    - name: Install runtime packages (RedHat family)
+      ansible.builtin.package:
+        name: "{{ docker_packages_redhat }}"
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Ensure Docker service is enabled and running (Linux)
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      when: ansible_system == "Linux"
+
+    - name: Ensure docker group exists
+      ansible.builtin.group:
+        name: docker
+        state: present
+      when: ansible_system == "Linux"
+
+    - name: Add current user to docker group (if sudo_user is set)
+      ansible.builtin.user:
+        name: "{{ ansible_env.SUDO_USER | default(ansible_user_id) }}"
+        groups: docker
+        append: true
+      when:
+        - ansible_system == "Linux"
+        - (ansible_env.SUDO_USER | default(ansible_user_id)) != "root"
+
+    - name: Verify docker is available
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
+      failed_when: false
+
+    - name: Show docker version
+      ansible.builtin.debug:
+        msg: "{{ docker_version.stdout | default('docker not found in PATH') }}"
+
+    - name: Verify docker compose is available
+      ansible.builtin.command: docker compose version
+      register: compose_version
+      changed_when: false
+      failed_when: false
+
+    - name: Show docker compose version
+      ansible.builtin.debug:
+        msg: "{{ compose_version.stdout | default('docker compose not found') }}"

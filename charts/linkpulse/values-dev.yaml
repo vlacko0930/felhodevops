@@ -1,0 +1,13 @@
+api:
+  replicaCount: 1
+
+worker:
+  replicaCount: 1
+
+autoscaling:
+  enabled: false
+
+config:
+  APP_ENV: "dev"
+  APP_LOG_LEVEL: "DEBUG"
+  APP_BASE_URL: "http://linkpulse.dev.local"

@@ -1,0 +1,68 @@
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/OWNER/linkpulse
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+
+api:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8000
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  livenessProbe:
+    path: /healthz
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  readinessProbe:
+    path: /readyz
+    initialDelaySeconds: 5
+    periodSeconds: 10
+
+worker:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+
+config:
+  APP_ENV: "dev"
+  APP_LOG_LEVEL: "INFO"
+  APP_BASE_URL: "http://linkpulse.local"
+  REDIS_QUEUE_KEY: "linkpulse:check_queue"
+  WORKER_POLL_TIMEOUT_SECONDS: "5"
+  WORKER_HTTP_TIMEOUT_SECONDS: "5"
+  WORKER_MAX_RETRIES: "2"
+
+# Sensitive values - override via a real Secret/values in deployment. Dummy defaults only.
+secret:
+  DATABASE_URL: "postgresql+asyncpg://linkpulse:change_me_local_dev_only@postgres:5432/linkpulse"
+  REDIS_URL: "redis://redis:6379/0"
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

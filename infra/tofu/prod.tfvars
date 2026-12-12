@@ -1,0 +1,7 @@
+environment           = "prod"
+namespace_name        = "linkpulse-prod"
+quota_cpu_requests    = "2"
+quota_cpu_limits      = "4"
+quota_memory_requests = "2Gi"
+quota_memory_limits   = "4Gi"
+quota_pods            = "20"
